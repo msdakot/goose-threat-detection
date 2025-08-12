@@ -1,0 +1,22 @@
+[install]
+python311 = "python311"
+python311Packages.pip = {}
+python311Packages.poetry = {}
+nodejs_20 = {}
+weaviate = {}
+redis = {}
+
+[shell]
+hook = """
+export PYTHONPATH="$PWD:$PYTHONPATH"
+export GOOSE_ENV="development"
+echo "🪿 Goose Threat Detection Environment Ready!"
+echo "Python: $(python --version)"
+echo "Node: $(node --version)"
+"""
+
+[vars]
+WEAVIATE_URL = "http://localhost:8080"
+REDIS_URL = "redis://localhost:6379"
+API_HOST = "0.0.0.0"
+API_PORT = "8000"
