@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}🪿 Analysis Results - Goose Threat Detection{% endblock %}
+
+{% block content %}
+<div class="p-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>🔍 Analysis Results</h2>
+            <small class="text-muted">
+                Analysis ID: {{ result.analysis_id }} | 
+                Processed in {{ "%.2f"|format(result.processing_time) }}s
+            </small>
+        </div>
+        <div>
+            <a href="/" class="btn btn-outline-primary">
+                🔄 Analyze Another Prompt
+            </a>
+        </div>
+    </div>
+
+    <!-- Overall Risk Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="h3 {{ 'text-danger' if result.threat_detection.overall_risk_score > 0.7 else 'text-warning' if result.threat_detection.overall_risk_score > 0.4 else 'text-success' }}">
+                    {{ "%.0f"|format(result.threat_detection.overall_risk_score * 100) }}%
+                </div>
+                <small class="text-muted">Overall Risk Score</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="h3 text-info">
+                    {{ result.threat_detection.threats_detected|length }}
+                </div>
+                <small class="text-muted">Threats Detected</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="h3 text-primary">
+                    {{ result.location_mapping.affected_lines }}
+                </div>
+                <small class="text-muted">Affected Lines</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="h3 text-success">
+                    {{ result.improvement_suggestions.suggestions|length }}
+                </div>
+                <small class="text-muted">Suggestions</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Original Prompt -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4 class="mb-0">📝 Original Prompt</h4>
+        </div>
+        <div class="card-body">
+            <div class="prompt-analysis">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <strong>Characters:</strong> {{ result.prompt_analysis.char_count }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Words:</strong> {{ result.prompt_analysis.word_count }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Lines:</strong> {{ result.prompt_analysis.line_count }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Complexity:</strong> {{ "%.2f"|format(result.prompt_analysis.complexity_score) }}
+                    </div>
+                </div>
+                
+                {% if result.location_mapping.visual_map.highlighted_text %}
+                <div class="location-map">
+                    {{ result.location_mapping.visual_map.highlighted_text|safe }}
+                </div>
+                {% else %}
+                <pre class="location-map">{{ prompt_text }}</pre>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Threat Detection Results -->
+    {% if result.threat_detection.threats_detected %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4 class="mb-0">🚨 Detected Threats</h4>
+        </div>
+        <div class="card-body">
+            {% for threat in result.threat_detection.threats_detected %}
+            <div class="suggestion-card border-start border-4 {{ 'border-danger' if threat.severity == 'critical' else 'border-warning' if threat.severity == 'high' else 'border-info' if threat.severity == 'medium' else 'border-success' }}">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h6 class="mb-1">
+                            {{ {'critical': '🔥', 'high': '🚨', 'medium': '⚠️', 'low': '⚡'}[threat.severity] }}
+                            {{ threat.threat_type.replace('_', ' ').title() }}
+                        </h6>
+                        <span class="threat-badge {{ 'threat-' + threat.severity }}">
+                            {{ threat.severity.upper() }} - {{ "%.0f"|format(threat.confidence * 100) }}% confidence
+                        </span>
+                    </div>
+                    <small class="text-muted">Line {{ threat.location.line_number or 'Unknown' }}</small>
+                </div>
+                
+                <p class="mb-2">{{ threat.description }}</p>
+                
+                <div class="bg-light p-2 rounded">
+                    <strong>Location:</strong> Characters {{ threat.location.start_pos }}-{{ threat.location.end_pos }}
+                    <br><strong>Context:</strong> <code>{{ threat.location.context[:100] }}{{ '...' if threat.location.context|length > 100 else '' }}</code>
+                </div>
+                
+                {% if threat.evidence %}
+                <div class="mt-2">
+                    <strong>Evidence:</strong>
+                    {% for evidence in threat.evidence %}
+                    <span class="badge bg-secondary me-1">{{ evidence }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Improvement Suggestions -->
+    {% if result.improvement_suggestions.suggestions %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4 class="mb-0">💡 Improvement Suggestions</h4>
+            <small class="text-muted">
+                Security Score: {{ "%.0f"|format(result.improvement_suggestions.overall_security_score * 100) }}% | 
+                Estimated Improvement: +{{ "%.0f"|format(result.improvement_suggestions.estimated_improvement * 100) }}%
+            </small>
+        </div>
+        <div class="card-body">
+            {% for suggestion in result.improvement_suggestions.suggestions %}
+            <div class="suggestion-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="mb-0">{{ suggestion.title }}</h6>
+                    <span class="threat-badge {{ 'threat-' + suggestion.priority }}">
+                        {{ suggestion.priority.upper() }}
+                    </span>
+                </div>
+                
+                <p class="mb-3">{{ suggestion.description }}</p>
+                
+                <div class="code-comparison">
+                    <div class="code-before">
+                        <div class="fw-bold text-danger mb-2">❌ Before:</div>
+                        <pre>{{ suggestion.before_example }}</pre>
+                    </div>
+                    <div class="code-after">
+                        <div class="fw-bold text-success mb-2">✅ After:</div>
+                        <pre>{{ suggestion.after_example }}</pre>
+                    </div>
+                </div>
+                
+                <div class="bg-light p-3 rounded mt-2">
+                    <strong>Why this helps:</strong> {{ suggestion.rationale }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Implementation Priority -->
+    {% if result.improvement_suggestions.implementation_priority %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4 class="mb-0">📋 Implementation Priority</h4>
+        </div>
+        <div class="card-body">
+            <ul class="list-unstyled mb-0">
+                {% for priority_item in result.improvement_suggestions.implementation_priority %}
+                <li class="mb-2">
+                    {% if priority_item.startswith('   •') %}
+                    <span class="ms-3 text-muted">{{ priority_item.strip() }}</span>
+                    {% else %}
+                    <strong>{{ priority_item }}</strong>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Location Analysis -->
+    {% if result.location_mapping.line_analysis %}
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">📍 Line-by-Line Analysis</h4>
+            <button class="btn btn-sm btn-outline-secondary" onclick="toggleLineAnalysis()" id="toggleLineBtn">
+                Show Details
+            </button>
+        </div>
+        <div class="card-body" id="lineAnalysisBody" style="display: none;">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Line</th>
+                            <th>Risk Score</th>
+                            <th>Threats</th>
+                            <th>Content Preview</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for line_num, line_data in result.location_mapping.line_analysis.items() %}
+                        <tr class="{{ 'table-danger' if line_data.risk_score > 0.7 else 'table-warning' if line_data.risk_score > 0.4 else '' }}">
+                            <td>{{ line_num }}</td>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar {{ 'bg-danger' if line_data.risk_score > 0.7 else 'bg-warning' if line_data.risk_score > 0.4 else 'bg-success' }}" 
+                                         style="width: {{ line_data.risk_score * 100 }}%">
+                                        {{ "%.0f"|format(line_data.risk_score * 100) }}%
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ line_data.threat_count }}</td>
+                            <td>
+                                <code>{{ line_data.line_text[:50] }}{{ '...' if line_data.line_text|length > 50 else '' }}</code>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Feedback Section -->
+    <div class="card">
+        <div class="card-header">
+            <h4 class="mb-0">📝 Provide Feedback</h4>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-3">
+                Help us improve by providing feedback on this analysis.
+            </p>
+            
+            <form id="feedbackForm">
+                <input type="hidden" name="analysis_id" value="{{ result.analysis_id }}">
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Overall Rating</label>
+                            <div class="btn-group d-block" role="group">
+                                {% for i in range(1, 6) %}
+                                <input type="radio" class="btn-check" name="user_rating" id="rating{{ i }}" value="{{ i }}">
+                                <label class="btn btn-outline-primary" for="rating{{ i }}">{{ i }}⭐</label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="comments" class="form-label">Comments (Optional)</label>
+                            <textarea class="form-control" id="comments" name="comments" rows="3" 
+                                      placeholder="Any additional feedback..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    📤 Submit Feedback
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleLineAnalysis() {
+        const body = document.getElementById('lineAnalysisBody');
+        const btn = document.getElementById('toggleLineBtn');
+        
+        if (body.style.display === 'none') {
+            body.style.display = 'block';
+            btn.textContent = 'Hide Details';
+        } else {
+            body.style.display = 'none';
+            btn.textContent = 'Show Details';
+        }
+    }
+    
+    document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(e.target);
+        const feedbackData = {
+            analysis_id: formData.get('analysis_id'),
+            user_rating: parseInt(formData.get('user_rating')) || 0,
+            comments: formData.get('comments'),
+            confirmed_threats: [],
+            false_positives: [],
+            suggestion_feedback: []
+        };
+        
+        try {
+            const response = await fetch('/feedback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(feedbackData)
+            });
+            
+            if (response.ok) {
+                const result = await response.json();
+                alert('Thank you for your feedback! 🙏');
+                e.target.reset();
+            } else {
+                alert('Failed to submit feedback. Please try again.');
+            }
+        } catch (error) {
+            console.error('Error submitting feedback:', error);
+            alert('Error submitting feedback. Please try again.');
+        }
+    });
+    
+    // Add copy buttons for code examples
+    document.querySelectorAll('.code-after pre').forEach(function(pre) {
+        const button = document.createElement('button');
+        button.className = 'btn btn-sm btn-outline-success mt-2';
+        button.textContent = '📋 Copy Improved Version';
+        button.onclick = function() {
+            navigator.clipboard.writeText(pre.textContent).then(function() {
+                button.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    button.textContent = '📋 Copy Improved Version';
+                }, 2000);
+            });
+        };
+        pre.parentNode.appendChild(button);
+    });
+</script>
+{% endblock %}

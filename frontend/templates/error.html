@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Error - Goose Threat Detection{% endblock %}
+
+{% block content %}
+<div class="p-4 text-center">
+    <div class="mb-4">
+        <div class="display-1">🚨</div>
+        <h1 class="display-4 text-danger">Analysis Error</h1>
+        <p class="lead text-muted">
+            Something went wrong during the analysis process.
+        </p>
+    </div>
+
+    <div class="card bg-light-danger border-danger mx-auto" style="max-width: 600px;">
+        <div class="card-body">
+            <h5 class="card-title text-danger">Error Details</h5>
+            <p class="card-text">
+                <code>{{ error }}</code>
+            </p>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="/" class="btn btn-primary btn-lg">
+            🔄 Try Again
+        </a>
+        <a href="/health" class="btn btn-outline-secondary btn-lg">
+            🏥 Check System Health
+        </a>
+    </div>
+
+    <div class="mt-5">
+        <h5>Common Issues:</h5>
+        <ul class="list-unstyled">
+            <li>📱 <strong>System not initialized:</strong> Please wait for the system to fully start up</li>
+            <li>🔧 <strong>Weaviate connection:</strong> Make sure Weaviate is running on port 8080</li>
+            <li>📝 <strong>Empty prompt:</strong> Please provide a non-empty prompt for analysis</li>
+            <li>⚡ <strong>Timeout:</strong> Very long prompts may take more time to process</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
